@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>HTMLMesh grow test (r187)</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<style>body{margin:0;background:#333;color:#ccc;font:12px sans-serif;display:flex;gap:12px;align-items:flex-start}</style></head><body>
+<div id="panel" style="flex:none;width:200px;box-sizing:border-box;background:#225;color:#fff;font:14px/1.4 sans-serif;padding:6px"><div>First line</div></div>
+<div><div id="shots" style="display:flex;gap:8px"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { HTMLMesh } from 'three/addons/interactive/HTMLMesh.js';
+const warns = []; const ow = console.warn, oe = console.error;
+console.warn = ( ...a ) => { warns.push( 'W ' + a.join( ' ' ) ); ow( ...a ); };
+console.error = ( ...a ) => { warns.push( 'E ' + a.join( ' ' ) ); oe( ...a ); };
+const renderer = new THREE.WebGLRenderer( { preserveDrawingBuffer: true } );
+renderer.setSize( 240, 320 ); renderer.setClearColor( 0x000000 );
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera( - 0.15, 0.15, 0.2, - 0.2, 0.01, 10 ); camera.position.z = 1;
+const panel = document.getElementById( 'panel' );
+const mesh = new HTMLMesh( panel ); scene.add( mesh );
+const shot = ( label ) => { renderer.render( scene, camera ); const gl = renderer.getContext(); const err = gl.getError(); const img = new Image(); img.src = renderer.domElement.toDataURL(); img.title = label; document.getElementById( 'shots' ).appendChild( img );
+  return { label, canvas: [ mesh.material.map.image.width, mesh.material.map.image.height ], geometry: [ +mesh.geometry.parameters.width.toFixed( 3 ), +mesh.geometry.parameters.height.toFixed( 3 ) ], glError: err }; };
+const out = [];
+out.push( shot( 'initial' ) );
+for ( let i = 0; i < 4; i ++ ) { const d = document.createElement( 'div' ); d.textContent = 'Added line ' + ( i + 1 ); panel.appendChild( d ); }
+const _u = mesh.material.map.update.bind( mesh.material.map ); let _w = mesh.material.map.image.width, _h = mesh.material.map.image.height; mesh.material.map.update = function () { _u(); const im = this.image; if ( im.width !== _w || im.height !== _h ) { _w = im.width; _h = im.height; THREE.Texture.prototype.dispose.call( this ); mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry( _w * 0.001, _h * 0.001 ); } };
+await new Promise( r => setTimeout( r, 200 ) );
+out.push( shot( 'after adding 4 lines' ) );
+panel.firstElementChild.textContent = 'First line (edited)';
+await new Promise( r => setTimeout( r, 200 ) );
+out.push( shot( 'after editing text, same size' ) );
+window.__grow = { revision: THREE.REVISION, out, warns }; const pre=document.createElement("pre"); pre.id="res"; pre.textContent=JSON.stringify(window.__grow); document.body.appendChild(pre);
+</script></body></html>

@@ -1,0 +1,10 @@
+Median of the three runs (bench-chrome158-headless-1..3.txt), ms per HTMLTexture.update()
+
+case                  chars        dev         pr  segmenter    measure     hybrid   segLines
+lil-gui (no wrap)        69        1.0        1.2        1.0        0.9        0.9        1.0
+150 short lines        2590        3.1        3.2        3.0        3.0        3.1        3.0
+10 paragraphs          1115        0.2        1.3        3.4        1.1        1.1        2.2
+150 paragraphs        16725        3.5       17.7       53.7       15.7       16.1       31.7
+150 justified         16725        3.4       15.4       50.3       16.2       52.6       29.7
+
+fillText() calls: lil-gui (no wrap): dev 19, pr 19, segmenter 19, measure 19, hybrid 19, segLines 19; 150 short lines: dev 150, pr 150, segmenter 150, measure 150, hybrid 150, segLines 150; 10 paragraphs: dev 10, pr 30, segmenter 370, measure 30, hybrid 30, segLines 40; 150 paragraphs: dev 150, pr 450, segmenter 5550, measure 450, hybrid 450, segLines 600; 150 justified: dev 150, pr 450, segmenter 5550, measure 450, hybrid 5550, segLines 600

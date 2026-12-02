@@ -1,0 +1,153 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>HTMLMesh wrapped text: timing (dev / PR #35796 / two Intl.Segmenter variants)</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<style>body{margin:0;background:#333;color:#ccc;font:12px sans-serif}#out{position:fixed;right:0;top:0;width:620px;padding:8px;background:#111;white-space:pre;font:12px monospace;z-index:1}</style></head><body>
+<div id="out">running...</div>
+<div id="big" style="width:400px;background:#222;color:#eee;font:12px/1.4 sans-serif;padding:6px;position:absolute;left:0;top:0"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
+import { HTMLMesh as Dev } from './HTMLMesh.dev.js';
+import { HTMLMesh as PR } from './HTMLMesh.pr.js';
+import { HTMLMesh as Seg } from './HTMLMesh.segmenter.js';
+import { HTMLMesh as Measure } from './HTMLMesh.measure.js';
+import { HTMLMesh as Hybrid } from './HTMLMesh.hybrid.js';
+import { HTMLMesh as SegLines } from './HTMLMesh.segmenter-lines.js';
+
+const RUNS = 21;
+const variants = { dev: Dev, pr: PR, segmenter: Seg, measure: Measure, hybrid: Hybrid, segLines: SegLines };
+const result = { revision: THREE.REVISION, userAgent: navigator.userAgent, intlSegmenter: typeof Intl.Segmenter === 'function', runs: RUNS, cases: {} };
+
+// count fillText calls per update
+let fillTextCalls = 0;
+const fillText = CanvasRenderingContext2D.prototype.fillText;
+CanvasRenderingContext2D.prototype.fillText = function () {
+
+	fillTextCalls ++;
+	return fillText.apply( this, arguments );
+
+};
+
+function time( mesh ) {
+
+	const map = mesh.material.map;
+	for ( let i = 0; i < 3; i ++ ) map.update(); // warm up
+	const t = [];
+
+	for ( let i = 0; i < RUNS; i ++ ) {
+
+		const s = performance.now();
+		map.update();
+		t.push( performance.now() - s );
+
+	}
+
+	t.sort( ( a, b ) => a - b );
+	fillTextCalls = 0;
+	map.update();
+	return { median: + t[ RUNS >> 1 ].toFixed( 2 ), min: + t[ 0 ].toFixed( 2 ), max: + t[ RUNS - 1 ].toFixed( 2 ), fillText: fillTextCalls };
+
+}
+
+function run( name, element ) {
+
+	const meshes = {}, c = { chars: element.textContent.length };
+	for ( const k in variants ) meshes[ k ] = new variants[ k ]( element );
+	const urls = {};
+	for ( const k in meshes ) urls[ k ] = meshes[ k ].material.map.image.toDataURL();
+	c.prEqualsDev = urls.pr === urls.dev;
+	c.segmenterEqualsDev = urls.segmenter === urls.dev;
+	c.segmenterEqualsPR = urls.segmenter === urls.pr;
+	c.measureEqualsDev = urls.measure === urls.dev;
+	c.measureEqualsPR = urls.measure === urls.pr;
+	c.hybridEqualsPR = urls.hybrid === urls.pr;
+	c.hybridEqualsSegmenter = urls.hybrid === urls.segmenter;
+	c.segLinesEqualsPR = urls.segLines === urls.pr;
+	for ( const k in meshes ) c[ k ] = time( meshes[ k ] );
+	for ( const k in meshes ) meshes[ k ].dispose();
+	result.cases[ name ] = c;
+
+}
+
+// 1) lil-gui panel as in webxr_vr_sandbox: no text wraps
+
+const p = { radius: 0.6, tube: 0.2, tubularSegments: 150, radialSegments: 20, p: 2, q: 3, thickness: 0.5, name: 'text', enabled: true };
+const gui = new GUI( { width: 300 } );
+gui.add( p, 'radius', 0, 1 );
+gui.add( p, 'tube', 0, 1 );
+gui.add( p, 'tubularSegments', 10, 150, 1 );
+gui.add( p, 'radialSegments', 2, 20, 1 );
+gui.add( p, 'p', 1, 10, 1 );
+gui.add( p, 'q', 0, 10, 1 );
+gui.add( p, 'thickness', 0, 1 );
+gui.add( p, 'name' );
+gui.add( p, 'enabled' );
+run( 'lil-gui (no wrap)', gui.domElement );
+gui.domElement.style.display = 'none';
+
+// 2) 150 short lines, no wrapping
+
+const big = document.getElementById( 'big' );
+
+for ( let i = 0; i < 150; i ++ ) {
+
+	const d = document.createElement( 'div' );
+	d.textContent = 'Short line ' + i + ' 短い行';
+	big.appendChild( d );
+
+}
+
+run( '150 short lines', big );
+
+// 3) wrapping paragraphs, English and Japanese alternating, 400px wide
+
+const en = 'This is a long English sentence used to check whether wrapped lines after the first one are drawn by HTMLMesh, repeated to make it wrap several times. ';
+const ja = 'これは折り返しの確認用の長い日本語の文です。HTMLMesh に描いたときに二行目以降がどう出るかを見ます。大きな板で遅くならないかも測ります。';
+for ( const n of [ 10, 150 ] ) {
+
+	big.textContent = '';
+
+	for ( let i = 0; i < n; i ++ ) {
+
+		const d = document.createElement( 'div' );
+		d.textContent = i % 2 ? ja : en;
+		big.appendChild( d );
+
+	}
+
+	run( n + ' paragraphs', big );
+
+}
+
+// 4) the same 150 paragraphs with text-align: justify
+
+big.style.textAlign = 'justify';
+run( '150 justified', big );
+big.style.textAlign = '';
+
+big.textContent = '';
+
+let text = 'case                 chars  variant     median    min    max  fillText  same pixels as\n';
+
+for ( const name in result.cases ) {
+
+	const c = result.cases[ name ];
+
+	for ( const k in variants ) {
+
+		let same = '';
+		if ( k === 'pr' && c.prEqualsDev ) same = 'dev';
+		if ( k === 'segmenter' ) same = [ c.segmenterEqualsDev ? 'dev' : '', c.segmenterEqualsPR ? 'pr' : '' ].filter( Boolean ).join( ', ' );
+		if ( k === 'segLines' && c.segLinesEqualsPR ) same = 'pr';
+		if ( k === 'hybrid' ) same = [ c.hybridEqualsPR ? 'pr' : '', c.hybridEqualsSegmenter ? 'segmenter' : '' ].filter( Boolean ).join( ', ' );
+		if ( k === 'measure' ) same = [ c.measureEqualsDev ? 'dev' : '', c.measureEqualsPR ? 'pr' : '' ].filter( Boolean ).join( ', ' );
+		text += name.padEnd( 20 ) + String( c.chars ).padStart( 6 ) + '  ' + k.padEnd( 10 ) + String( c[ k ].median ).padStart( 7 ) + String( c[ k ].min ).padStart( 7 ) + String( c[ k ].max ).padStart( 7 ) + String( c[ k ].fillText ).padStart( 10 ) + '  ' + same + '\n';
+
+	}
+
+}
+
+text += '\n' + result.userAgent + '\nthree r' + result.revision + ', Intl.Segmenter: ' + result.intlSegmenter + ', ms per HTMLTexture.update(), median of ' + RUNS + ' runs';
+document.getElementById( 'out' ).textContent = text;
+console.log( JSON.stringify( result ) );
+window.__bench = result;
+</script></body></html>
