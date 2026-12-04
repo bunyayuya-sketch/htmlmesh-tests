@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>HTMLMesh wrapped text: timing (dev / PR #35796 / two Intl.Segmenter variants)</title>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>HTMLMesh wrapped text: timing (dev / PR #35796 / variants)</title>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <style>body{margin:0;background:#333;color:#ccc;font:12px sans-serif}#out{position:fixed;right:0;top:0;width:620px;padding:8px;background:#111;white-space:pre;font:12px monospace;z-index:1}</style></head><body>
 <div id="out">running...</div>
@@ -12,9 +12,11 @@ import { HTMLMesh as Seg } from './HTMLMesh.segmenter.js';
 import { HTMLMesh as Measure } from './HTMLMesh.measure.js';
 import { HTMLMesh as Hybrid } from './HTMLMesh.hybrid.js';
 import { HTMLMesh as SegLines } from './HTMLMesh.segmenter-lines.js';
+import { HTMLMesh as Cache } from './HTMLMesh.cache.js';
+import { HTMLMesh as Canvas } from './HTMLMesh.canvas.js';
 
 const RUNS = 21;
-const variants = { dev: Dev, pr: PR, segmenter: Seg, measure: Measure, hybrid: Hybrid, segLines: SegLines };
+const variants = { dev: Dev, pr: PR, segmenter: Seg, measure: Measure, hybrid: Hybrid, segLines: SegLines, cache: Cache, canvas: Canvas };
 const result = { revision: THREE.REVISION, userAgent: navigator.userAgent, intlSegmenter: typeof Intl.Segmenter === 'function', runs: RUNS, cases: {} };
 
 // count fillText calls per update
@@ -62,6 +64,9 @@ function run( name, element ) {
 	c.hybridEqualsPR = urls.hybrid === urls.pr;
 	c.hybridEqualsSegmenter = urls.hybrid === urls.segmenter;
 	c.segLinesEqualsPR = urls.segLines === urls.pr;
+	c.cacheEqualsPR = urls.cache === urls.pr;
+	c.canvasEqualsPR = urls.canvas === urls.pr;
+	c.canvasEqualsHybrid = urls.canvas === urls.hybrid;
 	for ( const k in meshes ) c[ k ] = time( meshes[ k ] );
 	for ( const k in meshes ) meshes[ k ].dispose();
 	result.cases[ name ] = c;
@@ -140,6 +145,8 @@ for ( const name in result.cases ) {
 		if ( k === 'segLines' && c.segLinesEqualsPR ) same = 'pr';
 		if ( k === 'hybrid' ) same = [ c.hybridEqualsPR ? 'pr' : '', c.hybridEqualsSegmenter ? 'segmenter' : '' ].filter( Boolean ).join( ', ' );
 		if ( k === 'measure' ) same = [ c.measureEqualsDev ? 'dev' : '', c.measureEqualsPR ? 'pr' : '' ].filter( Boolean ).join( ', ' );
+		if ( k === 'cache' && c.cacheEqualsPR ) same = 'pr';
+		if ( k === 'canvas' ) same = [ c.canvasEqualsPR ? 'pr' : '', c.canvasEqualsHybrid ? 'hybrid' : '' ].filter( Boolean ).join( ', ' );
 		text += name.padEnd( 20 ) + String( c.chars ).padStart( 6 ) + '  ' + k.padEnd( 10 ) + String( c[ k ].median ).padStart( 7 ) + String( c[ k ].min ).padStart( 7 ) + String( c[ k ].max ).padStart( 7 ) + String( c[ k ].fillText ).padStart( 10 ) + '  ' + same + '\n';
 
 	}

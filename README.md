@@ -28,7 +28,9 @@ Then open the pages below (for example `http://localhost:8000/wrap/compare.html`
 | `HTMLMesh.segmenter.js` | the html2canvas approach (`src/css/layout/text.ts`): words from `Intl.Segmenter` (graphemes when `letter-spacing` is set), each word drawn at its own `Range` rect; a word that still wraps is split into graphemes |
 | `HTMLMesh.segmenter-lines.js` | like `HTMLMesh.segmenter.js`, but words whose rects share the same top are joined and drawn with one `fillText()` |
 | `HTMLMesh.hybrid.js` | the PR, plus `context.letterSpacing` from CSS, and per-word drawing (as `HTMLMesh.segmenter.js`) only when `text-align` is `justify` or `direction` is `rtl` |
-| `compare.html` | the DOM next to the textures, and a pixel diff of the PR vs `HTMLMesh.segmenter.js` |
+| `HTMLMesh.cache.js` | the PR with the line breaks cached per text node (`WeakMap`, reused while the text and the node's line rects are unchanged; a cache hit allocates nothing), the search starting at the expected end of the line (length of the previous line) instead of `start + 16`, and the font and fill style set once per text node. Same pixels as the PR |
+| `HTMLMesh.canvas.js` | `HTMLMesh.cache.js`, plus `context.letterSpacing` from CSS, `context.wordSpacing` for `text-align: justify` (the width of the line rect minus `measureText()`, divided by the spaces of the line, computed once per cached line; lines with Han, Hiragana or Katakana are not stretched), and `context.direction = 'rtl'` drawn at the right edge of the line rect for `direction: rtl`. One `fillText()` per line, no `Intl.Segmenter` |
+| `compare.html` | the DOM next to the textures (including `HTMLMesh.canvas.js`), and a pixel diff of the PR vs `HTMLMesh.segmenter.js` |
 | `bench.html` | time of `HTMLTexture.update()` (median of 21 runs) and number of `fillText()` calls for a lil-gui panel, 150 short lines (no wrapping), 10 and 150 wrapping paragraphs (English and Japanese, 400px wide), and the 150 paragraphs with `text-align: justify` |
 
 All variants only change text nodes that give more than one client rect.
@@ -69,6 +71,44 @@ paragraphs (no justify) "PR + fallback" gives the same pixels as the PR.
 - PR + fallback: same as the DOM for justify, letter-spacing and the Arabic line.
 - In all variants, the single-line text node after `</b>` starts with a space
   and is still drawn one space to the left ("endand"), as on dev.
+
+#### Quest 3 and Chrome on Linux, with `HTMLMesh.cache.js` and `HTMLMesh.canvas.js`
+
+Same bench, Quest 3 (Oculus Browser 157 / Chrome 157, over USB with remote
+DevTools) and Chrome 158 on Linux (not headless), median of three runs
+(`wrap/results/summary-quest3.txt`, `wrap/results/summary-chrome158-linux.txt`,
+raw output in `wrap/results/bench-quest3-*.txt` and
+`wrap/results/bench-chrome158-linux-*.txt`). The timings of the cached
+variants are for an update where the text and the layout didn't change, which
+is the common case when the texture is redrawn on pointer events; the first
+update costs about as much as the PR (a bit less: the search needs fewer
+probes per line).
+
+| panel | | dev | PR | measureText | Range per word | one `fillText()` per line | PR + fallback | cache | canvas |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| lil-gui (no wrap) | Quest 3 | 2.6 | 2.5 | 2.6 | 2.6 | 2.5 | 2.6 | 2.6 | 2.7 |
+| 150 short lines (no wrap) | Quest 3 | 8.5 | 9.1 | 9.0 | 9.5 | 9.3 | 9.3 | 9.4 | 9.1 |
+| 10 paragraphs | Quest 3 | 0.8 | 3.6 | 3.4 | 19.6 | 7.2 | 3.5 | 1.0 | 1.0 |
+| 150 paragraphs | Quest 3 | 10.7 | 53.8 | 49.1 | 247.3 | 117.1 | 49.9 | 12.4 | 12.7 |
+| 150 paragraphs, justify | Quest 3 | 10.7 | 53.9 | 49.0 | 238.0 | 116.7 | 242.3 | 12.4 | 13.5 |
+| 10 paragraphs | Chrome, Linux | 0.2 | 0.7 | 0.9 | 2.2 | 1.4 | 0.7 | 0.2 | 0.2 |
+| 150 paragraphs | Chrome, Linux | 2.4 | 10.3 | 12.4 | 34.6 | 21.3 | 10.9 | 2.7 | 2.8 |
+| 150 paragraphs, justify | Chrome, Linux | 2.4 | 10.2 | 12.3 | 34.7 | 21.3 | 36.7 | 2.7 | 3.0 |
+
+- `cache` gives the same pixels as the PR in all cases. `canvas` gives the
+  same pixels as the PR (and as "PR + fallback") except with justify.
+- On the Quest, `new Intl.Segmenter( undefined, { granularity: 'word' } )`
+  (resolved locale `fr` there) splits Japanese into one segment per character:
+  65 segments for the Japanese paragraph of the bench, 45 in Chrome on
+  desktop, and 35 on the Quest with `'ja'`. That's why "Range per word" makes
+  6,975 `fillText()` calls there instead of 5,550.
+- `compare.html` with `HTMLMesh.canvas.js` (`wrap/results/compare-chrome-canvas.png`,
+  Chrome on Linux): same as the DOM for justify, letter-spacing and the
+  wrapped Arabic line. Chinese and Japanese lines with `text-align: justify`
+  are drawn as in the PR (not stretched), as the browser justifies them
+  between characters. Single-line RTL text nodes still use the existing code
+  path. `context.wordSpacing` and `context.letterSpacing` are checked with
+  `'wordSpacing' in context`; not tested in Safari or Firefox.
 
 ## resize/
 

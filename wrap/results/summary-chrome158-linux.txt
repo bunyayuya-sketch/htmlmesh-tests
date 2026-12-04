@@ -1,0 +1,12 @@
+Chrome 158 on Linux, median of the three runs (bench-chrome158-linux-1..3.txt), ms per HTMLTexture.update()
+
+case                  chars        dev         pr  segmenter    measure     hybrid   segLines      cache     canvas
+lil-gui (no wrap)        69        0.9        0.7        0.7        0.7        0.7        0.7        0.7        0.7
+150 short lines        2590        2.0        2.2        2.2        2.2        2.2        2.2        2.2        2.2
+10 paragraphs          1115        0.2        0.7        2.2        0.9        0.7        1.4        0.2        0.2
+150 paragraphs        16725        2.4       10.3       34.6       12.4       10.9       21.3        2.7        2.8
+150 justified         16725        2.4       10.2       34.7       12.3       36.7       21.3        2.7        3.0
+
+fillText() calls: lil-gui (no wrap): dev 19, pr 19, segmenter 19, measure 19, hybrid 19, segLines 19, cache 19, canvas 19; 150 short lines: dev 150, pr 150, segmenter 150, measure 150, hybrid 150, segLines 150, cache 150, canvas 150; 10 paragraphs: dev 10, pr 30, segmenter 370, measure 30, hybrid 30, segLines 40, cache 30, canvas 30; 150 paragraphs: dev 150, pr 450, segmenter 5550, measure 450, hybrid 450, segLines 600, cache 450, canvas 450; 150 justified: dev 150, pr 450, segmenter 5550, measure 450, hybrid 5550, segLines 600, cache 450, canvas 450
+
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36

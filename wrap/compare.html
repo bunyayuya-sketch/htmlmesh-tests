@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>HTMLMesh wrapped text: DOM / dev / PR #35796 / two Intl.Segmenter variants</title>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>HTMLMesh wrapped text: DOM / dev / PR #35796 / variants</title>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <style>body{margin:0;background:#333;color:#ccc;font:12px sans-serif}.row{display:flex;gap:16px;padding:8px;align-items:flex-start}.col h3{margin:0 0 4px;font-size:12px;color:#fff}img,canvas{border:1px solid #888;display:block}#info{padding:8px;white-space:pre}</style></head>
 <body>
@@ -24,6 +24,7 @@
 <div class="col"><h3>Intl.Segmenter + measureText (aframe-htmlmesh#11)</h3><div id="measure"></div></div>
 <div class="col"><h3>PR + ctx.letterSpacing + per word for justify / rtl</h3><div id="hybrid"></div></div>
 <div class="col"><h3>Intl.Segmenter + Range per word, one fillText per line</h3><div id="seglines"></div></div>
+<div class="col"><h3>PR + cache + ctx spacing / direction</h3><div id="canvas"></div></div>
 <div class="col"><h3>PR vs html2canvas way (red = differs)</h3><div id="diff"></div></div>
 </div>
 <div id="info"></div>
@@ -35,6 +36,7 @@ import { HTMLMesh as Seg } from './HTMLMesh.segmenter.js';
 import { HTMLMesh as Measure } from './HTMLMesh.measure.js';
 import { HTMLMesh as Hybrid } from './HTMLMesh.hybrid.js';
 import { HTMLMesh as SegLines } from './HTMLMesh.segmenter-lines.js';
+import { HTMLMesh as Canvas } from './HTMLMesh.canvas.js';
 
 const panel = document.getElementById( 'panel' );
 
@@ -54,6 +56,7 @@ const b = show( Seg, 'seg' );
 show( Measure, 'measure' );
 show( Hybrid, 'hybrid' );
 show( SegLines, 'seglines' );
+show( Canvas, 'canvas' );
 
 const w = a.width, h = a.height;
 const da = a.getContext( '2d' ).getImageData( 0, 0, w, h ).data;

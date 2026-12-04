@@ -1,0 +1,12 @@
+Quest 3, median of the three runs (bench-quest3-1..3.txt), ms per HTMLTexture.update()
+
+case                  chars        dev         pr  segmenter    measure     hybrid   segLines      cache     canvas
+lil-gui (no wrap)        69        2.6        2.5        2.6        2.6        2.6        2.5        2.6        2.7
+150 short lines        2590        8.5        9.1        9.5        9.0        9.3        9.3        9.4        9.1
+10 paragraphs          1115        0.8        3.6       19.6        3.4        3.5        7.2        1.0        1.0
+150 paragraphs        16725       10.7       53.8      247.3       49.1       49.9      117.1       12.4       12.7
+150 justified         16725       10.7       53.9      238.0       49.0      242.3      116.7       12.4       13.5
+
+fillText() calls: lil-gui (no wrap): dev 19, pr 19, segmenter 19, measure 19, hybrid 19, segLines 19, cache 19, canvas 19; 150 short lines: dev 150, pr 150, segmenter 150, measure 150, hybrid 150, segLines 150, cache 150, canvas 150; 10 paragraphs: dev 10, pr 30, segmenter 465, measure 30, hybrid 30, segLines 30, cache 30, canvas 30; 150 paragraphs: dev 150, pr 450, segmenter 6975, measure 450, hybrid 450, segLines 450, cache 450, canvas 450; 150 justified: dev 150, pr 450, segmenter 6975, measure 450, hybrid 6975, segLines 450, cache 450, canvas 450
+
+Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/157.0.0.22.15.1116689667 Chrome/157.0.8103.38 VR Safari/537.36
