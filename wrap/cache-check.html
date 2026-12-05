@@ -1,0 +1,116 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>HTMLMesh canvas variant: cache invalidation and cost of an update after a text change</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<style>body{margin:0;background:#333;color:#ccc;font:12px sans-serif}#out{position:fixed;right:0;top:0;width:620px;padding:8px;background:#111;white-space:pre;font:12px monospace;z-index:1}</style></head><body>
+<div id="out">running...</div>
+<div id="big" style="width:400px;background:#222;color:#eee;font:12px/1.4 sans-serif;padding:6px;position:absolute;left:0;top:0"></div>
+<script type="module">
+import { HTMLMesh as Dev } from './HTMLMesh.dev.js';
+import { HTMLMesh as PR } from './HTMLMesh.pr.js';
+import { HTMLMesh as Canvas } from './HTMLMesh.canvas.js';
+
+const en = 'This is a long English sentence used to check whether wrapped lines after the first one are drawn by HTMLMesh, repeated to make it wrap several times. ';
+const ja = 'これは折り返しの確認用の長い日本語の文です。HTMLMesh に描いたときに二行目以降がどう出るかを見ます。大きな板で遅くならないかも測ります。';
+const big = document.getElementById( 'big' );
+const url = mesh => mesh.material.map.image.toDataURL();
+const result = { userAgent: navigator.userAgent, checks: {}, afterTextChange: {} };
+
+function fill( n, pick = i => ( i % 2 ? ja : en ) ) {
+
+	big.textContent = '';
+	for ( let i = 0; i < n; i ++ ) { const d = document.createElement( 'div' ); d.textContent = pick( i ); big.appendChild( d ); }
+
+}
+
+// A) canvas keeps the line breaks of each text node in a WeakMap. After each change its drawing must
+// equal PR #35796 (no cache), or with letter-spacing / justify (where canvas differs from PR by design)
+// a fresh canvas instance on a clone (new text nodes, so nothing is cached).
+
+function freshCanvasOnClone() {
+
+	const clone = big.cloneNode( true );
+	clone.removeAttribute( 'id' );
+	document.body.appendChild( clone );
+	const mesh = new Canvas( clone );
+	const u = url( mesh );
+	mesh.dispose();
+	clone.remove();
+	return u;
+
+}
+
+fill( 20 );
+const pr = new PR( big ), canvas = new Canvas( big );
+const check = name => { pr.material.map.update(); canvas.material.map.update(); result.checks[ name ] = url( canvas ) === url( pr ); };
+const checkFresh = name => { canvas.material.map.update(); result.checks[ name ] = url( canvas ) === freshCanvasOnClone(); };
+
+result.checks.initial_vsPR = url( canvas ) === url( pr );
+check( 'unchanged_vsPR' );
+// same text nodes, new text (nodeValue keeps the node, so the WeakMap key stays the same)
+[ ...big.children ].forEach( ( d, i ) => { if ( i % 3 === 0 ) d.firstChild.nodeValue = d.firstChild.nodeValue.replace( 'long', 'wide' ).replace( '長い', '広い' ); } );
+check( 'textSameLength_vsPR' );
+[ ...big.children ].forEach( ( d, i ) => { if ( i % 4 === 1 ) d.firstChild.nodeValue += ' Added words at the end of the node. 追加の文。'; } );
+check( 'textLonger_vsPR' );
+big.style.width = '300px'; check( 'width300_vsPR' );
+big.style.width = '400px'; check( 'width400again_vsPR' );
+big.style.fontSize = '14px'; check( 'fontSize14_vsPR' );
+big.style.fontSize = ''; check( 'fontSizeBack_vsPR' );
+big.style.letterSpacing = '1px'; check( 'letterSpacing_vsPR(expect false)' );
+checkFresh( 'letterSpacing_vsFresh' );
+big.style.letterSpacing = ''; check( 'letterSpacingOff_vsPR' );
+big.style.textAlign = 'justify'; checkFresh( 'justify_vsFresh' );
+big.style.width = '330px'; checkFresh( 'justifyWidth330_vsFresh' );
+big.style.width = '400px';
+big.style.textAlign = ''; check( 'justifyOff_vsPR' );
+
+// Japanese only, justified: canvas does not stretch lines with Han / Hiragana / Katakana,
+// so it should still equal PR (no regression; both differ from the DOM there)
+fill( 20, () => ja );
+big.style.textAlign = 'justify'; check( 'japaneseJustify_vsPR' );
+big.style.textAlign = '';
+pr.dispose();
+canvas.dispose();
+
+// B) cost of an update right after the text changed (a cache miss for canvas), 150 paragraphs as in bench.html.
+// Each sample appends or removes one character in every text node, then times one HTMLTexture.update().
+
+const RUNS = 21;
+
+function timeAfterTextChange( HTMLMesh ) {
+
+	const mesh = new HTMLMesh( big );
+	const map = mesh.material.map;
+	const nodes = [ ...big.children ].map( d => d.firstChild );
+	const base = nodes.map( n => n.nodeValue );
+	const t = [];
+
+	for ( let i = 0; i < RUNS + 3; i ++ ) {
+
+		nodes.forEach( ( n, j ) => { n.nodeValue = i % 2 ? base[ j ] : base[ j ] + 'x'; } );
+		const s = performance.now();
+		map.update();
+		if ( i >= 3 ) t.push( performance.now() - s ); // the first 3 are a warm up
+
+	}
+
+	nodes.forEach( ( n, j ) => { n.nodeValue = base[ j ]; } );
+	mesh.dispose();
+	t.sort( ( a, b ) => a - b );
+	return { median: + t[ RUNS >> 1 ].toFixed( 2 ), min: + t[ 0 ].toFixed( 2 ), max: + t[ RUNS - 1 ].toFixed( 2 ) };
+
+}
+
+fill( 150 );
+for ( const [ name, M ] of [ [ 'dev', Dev ], [ 'pr', PR ], [ 'canvas', Canvas ] ] ) result.afterTextChange[ '150 paragraphs  ' + name ] = timeAfterTextChange( M );
+big.style.textAlign = 'justify';
+for ( const [ name, M ] of [ [ 'dev', Dev ], [ 'pr', PR ], [ 'canvas', Canvas ] ] ) result.afterTextChange[ '150 justified   ' + name ] = timeAfterTextChange( M );
+big.style.textAlign = '';
+big.textContent = '';
+
+let text = 'checks (true = same pixels)\n';
+for ( const k in result.checks ) text += '  ' + k.padEnd( 34 ) + result.checks[ k ] + '\n';
+text += '\nms per update right after a text change (median / min / max of ' + RUNS + ')\n';
+for ( const k in result.afterTextChange ) { const r = result.afterTextChange[ k ]; text += '  ' + k.padEnd( 26 ) + String( r.median ).padStart( 8 ) + String( r.min ).padStart( 8 ) + String( r.max ).padStart( 8 ) + '\n'; }
+text += '\n' + result.userAgent;
+document.getElementById( 'out' ).textContent = text;
+window.__result = result;
+</script></body></html>

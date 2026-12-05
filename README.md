@@ -34,6 +34,7 @@ Then open the pages below (for example `http://localhost:8000/wrap/compare.html`
 | `bench.html` | time of `HTMLTexture.update()` (median of 21 runs) and number of `fillText()` calls for a lil-gui panel, 150 short lines (no wrapping), 10 and 150 wrapping paragraphs (English and Japanese, 400px wide), and the 150 paragraphs with `text-align: justify` |
 | `surrogate.html` | draws three texts with emoji and CJK Extension B characters (surrogate pairs) with the PR and `HTMLMesh.canvas.js` at every width from 20 to 200px (`word-break: break-all`), and counts the drawn lines that contain a lone surrogate (a pair split between two lines) |
 | `edge.html` | an Arabic paragraph, `white-space: pre-wrap`, `line-height: 1`, 16px text, Korean and Chinese, soft hyphens and a long word, drawn with dev, the PR and `HTMLMesh.canvas.js` next to the DOM |
+| `cache-check.html` | changes the text (same text nodes), the width, the font size, `letter-spacing` and `text-align` between updates of `HTMLMesh.canvas.js`, and compares each texture with the PR (no cache), or with a new `HTMLMesh.canvas.js` instance on a clone of the element where the two differ by design (`letter-spacing`, justify). Also times an update right after the text of all 150 paragraphs changed (a cache miss every time) |
 
 All variants only change text nodes that give more than one client rect.
 Single-line text nodes use the existing code path in all files. The
@@ -111,6 +112,35 @@ probes per line).
   between characters. Single-line RTL text nodes still use the existing code
   path. `context.wordSpacing` and `context.letterSpacing` are checked with
   `'wordSpacing' in context`; not tested in Safari or Firefox.
+
+#### Windows and Android, and checks of `HTMLMesh.canvas.js` (2026-12-05)
+
+Same bench, Chrome 158 (headless) on Windows and Chrome 158 on Android (OPPO
+Find X8 Ultra, over adb with remote DevTools), median of three runs
+(`wrap/results/20261205/summary.txt`, raw output in
+`wrap/results/20261205/bench-*.txt`).
+
+| panel | | dev | PR | cache | canvas |
+|---|---|---:|---:|---:|---:|
+| 10 paragraphs | Chrome, Windows | 0.3 | 1.1 | 0.3 | 0.3 |
+| 150 paragraphs | Chrome, Windows | 3.5 | 17.2 | 3.9 | 4.1 |
+| 150 paragraphs, justify | Chrome, Windows | 3.3 | 16.2 | 3.8 | 4.2 |
+| 10 paragraphs | Chrome, Android | 0.3 | 1.2 | 0.2 | 0.2 |
+| 150 paragraphs | Chrome, Android | 4.0 | 11.3 | 2.4 | 3.1 |
+| 150 paragraphs, justify | Chrome, Android | 4.0 | 13.1 | 3.5 | 3.7 |
+
+- Same pixels as in the Quest 3 and Linux results: `cache` = PR everywhere,
+  `canvas` = PR except with justify.
+- `cache-check.html`: all the textures match, on Windows and Android. An
+  update right after the text of all 150 paragraphs changed (ms, median of
+  21 updates, one run): Windows dev 6.8, PR 19.7, `canvas` 15.9; Android dev
+  13.2, PR 49.0, `canvas` 39.6 (`wrap/results/20261205/cache-check-*.txt`).
+- `surrogate.html`: no surrogate pair is split, with the PR and `canvas`:
+  3,738 lines on Windows and 3,519 on Android, 0 split
+  (`wrap/results/20261205/surrogate-*.txt`).
+- `edge.html` on Windows (`wrap/results/20261205/edge-chrome158-windows-headless.png`):
+  `canvas` differs from the PR only on the second Arabic line, where it
+  matches the DOM. Line breaks at soft hyphens are not handled by either.
 
 ## resize/
 

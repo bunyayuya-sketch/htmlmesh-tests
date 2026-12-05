@@ -1,0 +1,5 @@
+lines drawn / lines with a split surrogate pair
+pr      3519 / 0
+canvas  3519 / 0
+
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36

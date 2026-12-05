@@ -1,0 +1,44 @@
+case                 chars  variant     median    min    max  fillText  same pixels as
+lil-gui (no wrap)       69  dev           1.3    0.8    2.1        19  
+lil-gui (no wrap)       69  pr            1.2    0.9    1.7        19  dev
+lil-gui (no wrap)       69  segmenter     1.2    0.8    1.8        19  dev, pr
+lil-gui (no wrap)       69  measure       1.2    0.8    2.1        19  dev, pr
+lil-gui (no wrap)       69  hybrid        1.2    0.9    1.9        19  pr, segmenter
+lil-gui (no wrap)       69  segLines      1.3    0.9    3.6        19  pr
+lil-gui (no wrap)       69  cache         1.2    0.9    2.4        19  pr
+lil-gui (no wrap)       69  canvas        1.1    0.9      2        19  pr, hybrid
+150 short lines       2590  dev           3.1    2.7    5.4       150  
+150 short lines       2590  pr            3.1    2.8    5.7       150  dev
+150 short lines       2590  segmenter     3.1    2.8    5.9       150  dev, pr
+150 short lines       2590  measure       2.9    2.7    5.5       150  dev, pr
+150 short lines       2590  hybrid        3.1    2.9    6.2       150  pr, segmenter
+150 short lines       2590  segLines      2.9    2.7    5.7       150  pr
+150 short lines       2590  cache         2.9    2.7      5       150  pr
+150 short lines       2590  canvas        3.2    2.7    7.3       150  pr, hybrid
+10 paragraphs         1115  dev           0.4    0.1    0.6        10  
+10 paragraphs         1115  pr            1.1    0.9    2.1        30  
+10 paragraphs         1115  segmenter     3.5    3.2    6.5       370  
+10 paragraphs         1115  measure       1.4      1      4        30  
+10 paragraphs         1115  hybrid        1.1    0.9    1.2        30  pr
+10 paragraphs         1115  segLines        2    1.7      4        40  pr
+10 paragraphs         1115  cache         0.3    0.2    0.6        30  pr
+10 paragraphs         1115  canvas        0.4    0.2    0.7        30  pr, hybrid
+150 paragraphs       16725  dev           3.8    3.3    6.1       150  
+150 paragraphs       16725  pr           19.3   15.7   23.4       450  
+150 paragraphs       16725  segmenter    57.7   52.4   68.9      5550  
+150 paragraphs       16725  measure      17.5   14.7     22       450  
+150 paragraphs       16725  hybrid         19     15   25.6       450  pr
+150 paragraphs       16725  segLines     29.5   27.1   32.6       600  pr
+150 paragraphs       16725  cache         3.8    3.6    6.3       450  pr
+150 paragraphs       16725  canvas        4.1    3.9    6.2       450  pr, hybrid
+150 justified        16725  dev           3.3    3.1    5.3       150  
+150 justified        16725  pr           15.7   13.6     20       450  
+150 justified        16725  segmenter    50.6   47.3   55.3      5550  
+150 justified        16725  measure      16.3   14.3   21.3       450  
+150 justified        16725  hybrid       52.8   50.3   56.1      5550  segmenter
+150 justified        16725  segLines     29.2   26.1     32       600  
+150 justified        16725  cache         3.8    3.7    5.9       450  pr
+150 justified        16725  canvas        4.2      4      6       450  
+
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+three r187, Intl.Segmenter: true, ms per HTMLTexture.update(), median of 21 runs

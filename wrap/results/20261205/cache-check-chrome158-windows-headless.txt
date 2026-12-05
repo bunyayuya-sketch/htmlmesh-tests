@@ -1,0 +1,26 @@
+checks (true = same pixels)
+  initial_vsPR                      true
+  unchanged_vsPR                    true
+  textSameLength_vsPR               true
+  textLonger_vsPR                   true
+  width300_vsPR                     true
+  width400again_vsPR                true
+  fontSize14_vsPR                   true
+  fontSizeBack_vsPR                 true
+  letterSpacing_vsPR(expect false)  false
+  letterSpacing_vsFresh             true
+  letterSpacingOff_vsPR             true
+  justify_vsFresh                   true
+  justifyWidth330_vsFresh           true
+  justifyOff_vsPR                   true
+  japaneseJustify_vsPR              true
+
+ms per update right after a text change (median / min / max of 21)
+  150 paragraphs  dev            6.8       6    11.2
+  150 paragraphs  pr            19.7    16.8      26
+  150 paragraphs  canvas        15.9    13.2    21.5
+  150 justified   dev            7.7     6.6    11.1
+  150 justified   pr            20.8    17.7    30.4
+  150 justified   canvas        17.3    13.8    19.3
+
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
