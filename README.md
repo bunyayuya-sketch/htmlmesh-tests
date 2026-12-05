@@ -32,6 +32,8 @@ Then open the pages below (for example `http://localhost:8000/wrap/compare.html`
 | `HTMLMesh.canvas.js` | `HTMLMesh.cache.js`, plus `context.letterSpacing` from CSS, `context.wordSpacing` for `text-align: justify` (the width of the line rect minus `measureText()`, divided by the spaces of the line, computed once per cached line; lines with Han, Hiragana or Katakana are not stretched), and `context.direction = 'rtl'` drawn at the right edge of the line rect for `direction: rtl`. One `fillText()` per line, no `Intl.Segmenter` |
 | `compare.html` | the DOM next to the textures (including `HTMLMesh.canvas.js`), and a pixel diff of the PR vs `HTMLMesh.segmenter.js` |
 | `bench.html` | time of `HTMLTexture.update()` (median of 21 runs) and number of `fillText()` calls for a lil-gui panel, 150 short lines (no wrapping), 10 and 150 wrapping paragraphs (English and Japanese, 400px wide), and the 150 paragraphs with `text-align: justify` |
+| `surrogate.html` | draws three texts with emoji and CJK Extension B characters (surrogate pairs) with the PR and `HTMLMesh.canvas.js` at every width from 20 to 200px (`word-break: break-all`), and counts the drawn lines that contain a lone surrogate (a pair split between two lines) |
+| `edge.html` | an Arabic paragraph, `white-space: pre-wrap`, `line-height: 1`, 16px text, Korean and Chinese, soft hyphens and a long word, drawn with dev, the PR and `HTMLMesh.canvas.js` next to the DOM |
 
 All variants only change text nodes that give more than one client rect.
 Single-line text nodes use the existing code path in all files. The

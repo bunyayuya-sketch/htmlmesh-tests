@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>HTMLMesh wrapped text: edge cases (dev / PR #35796 / canvas)</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<style>body{margin:0;background:#333;color:#ccc;font:12px sans-serif}.row{display:flex;gap:16px;padding:8px;align-items:flex-start}h3{margin:0 0 4px;font:bold 12px sans-serif}img{border:2px solid red;display:block}#out{padding:0 8px 8px;white-space:pre;font:12px monospace}</style></head>
+<body><div class="row"><div><h3>DOM</h3><div id="panel" style="width:260px;background:#222;color:#eee;font:12px/1.4 sans-serif;padding:6px">
+<div dir="rtl">هذا نص عربي طويل لاختبار التفاف الأسطر في HTMLMesh عند الرسم على اللوحة.</div>
+<div style="margin-top:8px;white-space:pre-wrap">pre-wrap line one
+line two after a newline, long enough to wrap again inside the panel.</div>
+<div style="margin-top:8px;line-height:1">Tight line-height 1.0 paragraph that wraps over two or three lines here.</div>
+<div style="margin-top:8px;font-size:16px">Bigger 16px text that wraps onto the next line.</div>
+<div style="margin-top:8px">한국어 문장도 줄바꿈이 되는지 확인하기 위한 긴 문장입니다. 中文也一样需要换行测试。</div>
+<div style="margin-top:8px;width:120px">Soft hyphen: super&shy;cali&shy;fragilistic&shy;expiali&shy;docious words&shy;here and&shy;there.</div>
+<div style="margin-top:8px">Averyveryveryverylongwordwithoutanyspacesthatoverflowsthepanel and more.</div>
+</div></div><div><h3>dev</h3><div id="dev"></div></div><div><h3>PR #35796</h3><div id="pr"></div></div><div><h3>canvas</h3><div id="canvas"></div></div></div>
+<div id="out"></div>
+<script type="module">
+import { HTMLMesh as Dev } from './HTMLMesh.dev.js';
+import { HTMLMesh as PR } from './HTMLMesh.pr.js';
+import { HTMLMesh as Canvas } from './HTMLMesh.canvas.js';
+
+const panel = document.getElementById( 'panel' );
+const urls = {};
+
+for ( const [ HTMLMesh, id ] of [ [ Dev, 'dev' ], [ PR, 'pr' ], [ Canvas, 'canvas' ] ] ) {
+
+	const img = document.createElement( 'img' );
+	img.src = urls[ id ] = new HTMLMesh( panel ).material.map.image.toDataURL();
+	document.getElementById( id ).appendChild( img );
+
+}
+
+const result = { userAgent: navigator.userAgent, prEqualsDev: urls.pr === urls.dev, canvasEqualsPR: urls.canvas === urls.pr };
+document.getElementById( 'out' ).textContent = 'same pixels: pr = dev ' + result.prEqualsDev + ', canvas = pr ' + result.canvasEqualsPR + '\n' + result.userAgent;
+window.__result = result;
+</script></body></html>
