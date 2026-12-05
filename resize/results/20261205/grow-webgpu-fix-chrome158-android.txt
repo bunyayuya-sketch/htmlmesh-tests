@@ -1,0 +1,1 @@
+{"revision":"187","impl":"fix","backend":"WebGPU","out":[{"label":"initial","canvas":[200,31],"geometry":[0.2,0.031]},{"label":"after adding 4 lines","canvas":[200,109],"geometry":[0.2,0.109]},{"label":"again","canvas":[200,109],"geometry":[0.2,0.109]}],"warns":[]}

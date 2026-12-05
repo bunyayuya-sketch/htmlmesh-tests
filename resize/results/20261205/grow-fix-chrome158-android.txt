@@ -1,0 +1,1 @@
+{"revision":"187","out":[{"label":"initial","canvas":[200,31],"geometry":[0.2,0.031],"glError":0},{"label":"after adding 4 lines","canvas":[200,109],"geometry":[0.2,0.109],"glError":0},{"label":"after editing text, same size","canvas":[200,109],"geometry":[0.2,0.109],"glError":0}],"warns":[],"sameGeometry":true}

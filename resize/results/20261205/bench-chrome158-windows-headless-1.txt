@@ -1,0 +1,6 @@
+three.js r187
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+ms per update() + render() + readPixels(), median of 41 (min-max), 30 lines, interleaved
+              r187                              fix
+same size     13.6 (12.3-21.4) 0 GL errors      13.5 (12.8-21.5) 0 GL errors      
+size changes  12.9 (11.2-14.4) 23 GL errors     13.7 (12.7-14.3) 0 GL errors      

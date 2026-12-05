@@ -151,8 +151,72 @@ Find X8 Ultra, over adb with remote DevTools), median of three runs
 | `cycles.html` | 20 grow/shrink cycles with the workaround. Logs the number of GL errors and `renderer.info.memory` |
 | `lil-gui-collapse.html` | a lil-gui panel set up like `webxr_vr_sandbox`, rendered through `HTMLMesh`, then `gui.close()` (same as clicking the title). Expected on r187: the plane shows the old rows with the collapsed title drawn below them |
 | `lil-gui-collapse-workaround.html` | the same with the workaround. Expected: only the title bar |
+| `HTMLMesh.resize.js` | `HTMLMesh.js` from three.js dev at 8c808ac with the proposed fix (`htmlmesh-resize.patch`): `HTMLTexture.update()` disposes the texture when the canvas size changes and dispatches a `resize` event, and `HTMLMesh` copies a new `PlaneGeometry` into its geometry on that event (the geometry object stays the same) |
+| `grow-webgpu.html` | `grow.html` with `WebGPURenderer` (`?impl=r187` or `?impl=fix`). With SwiftShader (the default of headless Chrome 158) it runs on the WebGL2 backend: r187 keeps showing "First line", the fix shows all four added lines. For the WebGPU backend, see below |
+| `cycles-webgpu.html` | 20 grow/shrink cycles with `WebGPURenderer` (`?impl=r187` or `?impl=fix`). Logs the backend, `renderer.info.memory`, console warnings and errors, and WebGPU validation errors (`uncapturederror`) |
+| `grow-fix.html`, `lil-gui-collapse-fix.html`, `cycles-fix.html` | `grow.html`, `lil-gui-collapse.html` and `cycles.html` with `HTMLMesh.resize.js` instead of a workaround. Results in Chrome 158 (headless): `0, 0, 0` with the geometry height following the canvas (0.031 → 0.109), only the title bar after `gui.close()`, and 0 GL errors in 20 cycles with `renderer.info.memory` at 1 geometry and 1 texture |
+| `bench.html` | time of `update()`, `render()` and a 1-pixel `readPixels()` (so the upload is included) with `HTMLMesh.js` of r187 and `HTMLMesh.resize.js`, interleaved on the same panel: when the size doesn't change, and when a line is added or removed before each update |
+| `xr-grow.html` | an immersive-vr session (`?impl=r187` or `?impl=fix`): four lines are added during the session and removed again, then the session ends and the page shows, per phase, the time of `render()` + `gl.finish()`, the frame with the new texture, GL errors and the plane height. With a headset, press the button; without one, it runs on an emulated Quest 3 (IWER 2.9.2 from jsDelivr) |
+| `index.html` | links to all the pages above, for opening them on a phone or a headset |
 
 Screenshots from Chrome 158 (headless) are in `resize/results/`.
+
+#### Android and timing (2026-12-05)
+
+Chrome 158 on Android (OPPO Find X8 Ultra, over adb with remote DevTools),
+one run of each page (`resize/results/20261205/*-android.txt` and `.png`):
+
+- `grow.html`: `0, 1281, 1281`, and the geometry height stays 0.031.
+  `grow-fix.html`: `0, 0, 0`, and the height goes from 0.031 to 0.109.
+- `lil-gui-collapse.html`: after `gui.close()` the old rows stay, with the
+  title bar below them. `lil-gui-collapse-fix.html`: only the title bar.
+- `cycles-fix.html`: 0 GL errors in 20 cycles, `renderer.info.memory` at 1
+  geometry and 1 texture.
+
+`bench.html`, ms per update, median of three runs
+(`resize/results/20261205/summary.txt`, raw output in
+`resize/results/20261205/bench-*.txt`):
+
+| | | r187 | fix |
+|---|---|---:|---:|
+| same size | Chrome, Windows (headless) | 13.5 | 13.5 |
+| size changes | Chrome, Windows (headless) | 12.9 | 13.9 |
+| same size | Chrome, Android | 5.7 | 5.6 |
+| size changes | Chrome, Android | 8.0 | 11.2 |
+
+With size changes, half of the r187 updates fail with `GL_INVALID_VALUE`
+(the canvas grew), so its times there are not comparable.
+
+WebGPU backend: headless Chrome 158 on Windows with the GPU
+(`--enable-unsafe-webgpu --ignore-gpu-blocklist` instead of SwiftShader),
+`resize/results/20261205/*-webgpu-*-gpu.*`:
+
+- `grow-webgpu.html?impl=r187`: no error, but the plane keeps its height
+  (0.031) and shows only the top of the new canvas.
+  `?impl=fix`: all five lines, and the height goes from 0.031 to 0.109.
+- `cycles-webgpu.html`: no warnings or validation errors with either version.
+  With the fix, the texture memory in `renderer.info.memory` matches the last
+  canvas (200 × 129) instead of the first one, with the same number of
+  textures as r187.
+- The same two pages on the WebGPU backend of Chrome 158 on Android (OPPO
+  Find X8 Ultra) give the same results (`*-webgpu-*-android.*`).
+
+immersive-vr session on an emulated Quest 3 (IWER), headless Chrome 158 on
+Windows, with SwiftShader and with the GPU (`xr-grow-*-iwer-*.txt`):
+
+- `xr-grow.html?impl=r187`: one GL error when the four lines are added, and the
+  plane keeps its height (0.031). `?impl=fix`: no GL error, and the plane
+  height goes to 0.109 and back to 0.031.
+- The frame times in the emulator (under 1 ms, also for the frame with the new
+  texture) are not a measure of a headset.
+
+The pages load r187. The texture upload code of `WebGLRenderer`
+(`WebGLTextures.js`) hasn't changed on dev since r187.
+
+`grow-fix.html`, `lil-gui-collapse-fix.html` and `cycles-fix.html` give the
+same results on Windows and Android with an `HTMLMesh.js` that has both #35796
+and the proposed fix (the two patches apply to dev without conflict), and with
+that file `wrap/bench.html` gives the same pixels as #35796 on Windows.
 
 ## License
 

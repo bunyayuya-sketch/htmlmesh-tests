@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HTMLMesh resize test pages</title>
+<style>body{margin:16px;font:16px/1.6 sans-serif;max-width:720px}li{margin:4px 0}code{font-size:14px}</style></head><body>
+<h1 style="font-size:20px">HTMLMesh resize test pages</h1>
+<p>Each page loads three.js r187 from jsDelivr and prints its result as text at the bottom. <code>r187</code> uses <code>HTMLMesh.js</code> of r187, <code>fix</code> uses <code>HTMLMesh.resize.js</code> (dev with the proposed fix).</p>
+<ul>
+<li>Four lines added after the mesh is created: <a href="grow.html">r187</a>, <a href="grow-fix.html">fix</a></li>
+<li>lil-gui panel closed with <code>gui.close()</code>: <a href="lil-gui-collapse.html">r187</a>, <a href="lil-gui-collapse-fix.html">fix</a></li>
+<li>20 grow/shrink cycles: <a href="cycles-fix.html">fix</a> (<a href="cycles.html">r187 with a workaround</a>)</li>
+<li><code>WebGPURenderer</code>, four lines added: <a href="grow-webgpu.html?impl=r187">r187</a>, <a href="grow-webgpu.html?impl=fix">fix</a></li>
+<li><code>WebGPURenderer</code>, 20 grow/shrink cycles: <a href="cycles-webgpu.html?impl=r187">r187</a>, <a href="cycles-webgpu.html?impl=fix">fix</a></li>
+<li>Size change in an immersive-vr session (with a headset, press the button; without one, an emulated Quest 3 from IWER is used): <a href="xr-grow.html?impl=r187">r187</a>, <a href="xr-grow.html?impl=fix">fix</a></li>
+<li>Timing of updates, with the same size and with a size change before each update: <a href="bench.html">r187 and fix</a></li>
+</ul>
+<p>Source and results: <a href="https://github.com/bunyayuya-sketch/htmlmesh-tests/tree/main/resize">github.com/bunyayuya-sketch/htmlmesh-tests/tree/main/resize</a></p>
+</body></html>

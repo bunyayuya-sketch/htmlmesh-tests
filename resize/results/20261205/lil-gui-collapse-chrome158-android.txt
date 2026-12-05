@@ -1,0 +1,1 @@
+{"revision":"187","out":[{"label":"initial (open)","canvas":[300,143],"glError":0},{"label":"after gui.close() (same as clicking the title)","canvas":[300,35],"glError":0},{"label":"after gui.open()","canvas":[300,143],"glError":0},{"label":"after changing a value","canvas":[300,143],"glError":0}]}

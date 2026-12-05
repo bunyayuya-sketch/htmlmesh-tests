@@ -1,0 +1,7 @@
+three.js r187, r187, IWER (emulated Quest 3), in session: true
+ms per render() + gl.finish()
+phase    frames  median  max     update frame  GL errors  plane height
+steady   150     0.1     10.9    null          0          0.031
+grow     182     0.1     0.5     0.2           1          0.031
+shrink   180     0.1     0.6     0.2           0          0.031
+warnings and errors: none

@@ -1,0 +1,134 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>HTMLMesh size change in an immersive-vr session (r187, impl from ?impl=)</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","iwer":"https://cdn.jsdelivr.net/npm/iwer@2.9.2/build/iwer.module.js"}}</script>
+<style>body{margin:0;background:#333;color:#ccc;font:12px monospace}#panel{position:absolute;left:0;top:0;width:200px;box-sizing:border-box;background:#225;color:#fff;font:14px/1.4 sans-serif;padding:6px;z-index:-1}#run{margin:8px;font:16px sans-serif;padding:8px 16px}</style></head><body>
+<div id="panel"><div>First line</div></div>
+<pre id="out">running...</pre>
+<script type="module">
+// An immersive-vr session with an HTMLMesh in front of the viewer. After 1 s, four lines are added to the
+// element, after 2 s they are removed again, and at 3 s the session ends. Each frame logs the time of
+// render() followed by gl.finish(), gl.getError(), the texture version and the plane height.
+// ?impl=r187 (HTMLMesh.js of r187) or ?impl=fix (HTMLMesh.resize.js).
+// Without a headset, the session runs on an emulated Quest 3 (IWER). With a headset, press the button.
+import * as THREE from 'three';
+const impl = new URLSearchParams( location.search ).get( 'impl' ) || 'fix';
+const { HTMLMesh } = await import( impl === 'fix' ? './HTMLMesh.resize.js' : 'three/addons/interactive/HTMLMesh.js' );
+const out = document.getElementById( 'out' );
+const warns = [];
+const ow = console.warn, oe = console.error;
+console.warn = ( ...a ) => { warns.push( 'W ' + a.join( ' ' ).slice( 0, 300 ) ); ow( ...a ); };
+console.error = ( ...a ) => { warns.push( 'E ' + a.join( ' ' ).slice( 0, 300 ) ); oe( ...a ); };
+window.addEventListener( 'error', ( e ) => warns.push( 'X ' + String( e.message ).slice( 0, 300 ) ) );
+
+const headset = navigator.xr ? await navigator.xr.isSessionSupported( 'immersive-vr' ).catch( () => false ) : false;
+if ( ! headset ) {
+
+	const { XRDevice, metaQuest3 } = await import( 'iwer' );
+	new XRDevice( metaQuest3 ).installRuntime( { forceInstall: true } );
+
+}
+
+const renderer = new THREE.WebGLRenderer();
+renderer.setSize( 400, 300 );
+renderer.xr.enabled = true;
+document.body.appendChild( renderer.domElement );
+const gl = renderer.getContext();
+const scene = new THREE.Scene();
+scene.background = new THREE.Color( 0x202020 );
+const camera = new THREE.PerspectiveCamera( 70, 4 / 3, 0.01, 100 );
+const panel = document.getElementById( 'panel' );
+const mesh = new HTMLMesh( panel );
+mesh.position.set( 0, 1.5, - 0.6 );
+mesh.scale.setScalar( 2 );
+scene.add( mesh );
+
+const frames = [];
+let phase = 'steady';
+function frame() {
+
+	const t0 = performance.now();
+	renderer.render( scene, camera );
+	gl.finish();
+	const ms = performance.now() - t0;
+	frames.push( { phase, ms, err: gl.getError(), version: mesh.material.map.version, height: + mesh.geometry.parameters.height.toFixed( 3 ) } );
+
+}
+
+const median = ( a ) => a.length ? [ ...a ].sort( ( x, y ) => x - y )[ a.length >> 1 ] : null;
+const round = ( v ) => v === null ? null : + v.toFixed( 2 );
+
+function summary( presenting ) {
+
+	const result = { revision: THREE.REVISION, impl, headset, presenting, frames: frames.length, phases: {}, warns };
+	for ( const name of [ 'steady', 'grow', 'shrink' ] ) {
+
+		const list = frames.filter( ( f ) => f.phase === name );
+		const index = frames.indexOf( list[ 0 ] );
+		const update = list.find( ( f, i ) => ( i === 0 ? frames[ index - 1 ] : list[ i - 1 ] )?.version !== f.version );
+		result.phases[ name ] = {
+			frames: list.length,
+			medianMs: round( median( list.map( ( f ) => f.ms ) ) ),
+			maxMs: round( list.length ? Math.max( ...list.map( ( f ) => f.ms ) ) : null ),
+			updateFrameMs: name === 'steady' ? null : round( update ? update.ms : null ),
+			glErrors: list.filter( ( f ) => f.err !== 0 ).length,
+			planeHeight: list.length ? list[ list.length - 1 ].height : null
+		};
+
+	}
+
+	return result;
+
+}
+
+async function run( session ) {
+
+	await renderer.xr.setSession( session );
+	renderer.setAnimationLoop( frame );
+	const wait = ( ms ) => new Promise( ( r ) => setTimeout( r, ms ) );
+	await wait( 1000 );
+	phase = 'grow';
+	for ( let i = 0; i < 4; i ++ ) {
+
+		const d = document.createElement( 'div' );
+		d.textContent = 'Added line ' + ( i + 1 );
+		panel.appendChild( d );
+
+	}
+
+	await wait( 1000 );
+	phase = 'shrink';
+	while ( panel.children.length > 1 ) panel.lastChild.remove();
+	await wait( 1000 );
+	const presenting = renderer.xr.isPresenting;
+	renderer.setAnimationLoop( null );
+	await session.end().catch( () => {} );
+	const result = summary( presenting );
+	const p = result.phases;
+	out.textContent = 'three.js r' + result.revision + ', ' + impl + ', ' + ( headset ? 'headset' : 'IWER (emulated Quest 3)' ) + ', in session: ' + presenting + '\n' +
+		'ms per render() + gl.finish()\n' +
+		'phase    frames  median  max     update frame  GL errors  plane height\n' +
+		[ 'steady', 'grow', 'shrink' ].map( ( n ) => n.padEnd( 9 ) + String( p[ n ].frames ).padEnd( 8 ) + String( p[ n ].medianMs ).padEnd( 8 ) + String( p[ n ].maxMs ).padEnd( 8 ) + String( p[ n ].updateFrameMs ).padEnd( 14 ) + String( p[ n ].glErrors ).padEnd( 11 ) + p[ n ].planeHeight ).join( '\n' ) +
+		'\nwarnings and errors: ' + ( warns.length ? warns.join( ' | ' ) : 'none' ) + '\n';
+	window.__result = result;
+
+}
+
+if ( headset ) {
+
+	out.textContent = 'Press the button, keep still for 3 seconds. The session ends by itself and the results appear here.';
+	const button = document.createElement( 'button' );
+	button.id = 'run';
+	button.textContent = 'Start the test in VR';
+	button.addEventListener( 'click', async () => {
+
+		button.remove();
+		run( await navigator.xr.requestSession( 'immersive-vr', { optionalFeatures: [ 'local-floor' ] } ) );
+
+	} );
+	document.body.insertBefore( button, out );
+
+} else {
+
+	run( await navigator.xr.requestSession( 'immersive-vr', { optionalFeatures: [ 'local-floor' ] } ) );
+
+}
+</script></body></html>

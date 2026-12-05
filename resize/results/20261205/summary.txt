@@ -1,0 +1,8 @@
+resize/bench.html, ms per update() + render() + 1-pixel readPixels(), 30 lines, 41 interleaved pairs after 5 warm-up pairs.
+Median of the three runs (each run: median of 41). Windows: Chrome 158 headless (SwiftShader). Android: OPPO Find X8 Ultra, Chrome 158.0.8127.107.
+r187 can't upload the larger canvas: 23 of the 46 updates in "sizeChanges" give GL_INVALID_VALUE, so its time there is not comparable.
+
+sameSize     Chrome 158, Windows (headless)   r187  13.5 (runs [13.6, 13.2, 13.5], GL errors [0, 0, 0])   fix  13.5 (runs [13.5, 13.2, 13.6], GL errors [0, 0, 0])
+sizeChanges  Chrome 158, Windows (headless)   r187  12.9 (runs [12.9, 13, 12.7], GL errors [23, 23, 23])   fix  13.9 (runs [13.7, 13.9, 14.1], GL errors [0, 0, 0])
+sameSize     Chrome 158, Android              r187   5.7 (runs [5.9, 5.7, 5.5], GL errors [0, 0, 0])   fix   5.6 (runs [5.9, 5.6, 5.5], GL errors [0, 0, 0])
+sizeChanges  Chrome 158, Android              r187     8 (runs [8.6, 7.6, 8], GL errors [23, 23, 23])   fix  11.2 (runs [12, 10.8, 11.2], GL errors [0, 0, 0])

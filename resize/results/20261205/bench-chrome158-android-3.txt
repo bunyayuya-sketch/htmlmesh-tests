@@ -1,0 +1,6 @@
+three.js r187
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36
+ms per update() + render() + readPixels(), median of 41 (min-max), 30 lines, interleaved
+              r187                              fix
+same size     5.5 (5.2-7.5) 0 GL errors         5.5 (4.8-7.3) 0 GL errors         
+size changes  8 (3.8-16.8) 23 GL errors         11.2 (7-18.3) 0 GL errors         

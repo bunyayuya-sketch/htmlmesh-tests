@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>HTMLMesh lil-gui collapse (r187 + fix)</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { HTMLMesh } from './HTMLMesh.resize.js';
+import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
+const renderer = new THREE.WebGLRenderer( { preserveDrawingBuffer: true } ); renderer.setSize( 300, 300 ); renderer.setClearColor( 0x444444 ); document.body.style.margin='0'; document.body.style.background='#fff';
+const scene = new THREE.Scene(); const camera = new THREE.OrthographicCamera( -0.2, 0.2, 0.2, -0.2, 0.01, 10 ); camera.position.z = 1;
+const p = { radius: 0.5, tube: 0.2, thickness: 0.5 };
+const gui = new GUI( { width: 300 } ); gui.add( p, 'radius', 0, 1 ); gui.add( p, 'tube', 0, 1 ); gui.add( p, 'thickness', 0, 1 );
+gui.domElement.style.visibility = 'hidden';
+const mesh = new HTMLMesh( gui.domElement ); scene.add( mesh );
+const gl = renderer.getContext(); const wait = ms => new Promise( r => setTimeout( r, ms ) );
+const step = async ( label ) => { await wait( 600 ); renderer.render( scene, camera ); return { label, canvas: [ mesh.material.map.image.width, mesh.material.map.image.height ], glError: gl.getError() }; };
+const out = [ await step( 'initial (open)' ) ];
+gui.close(); out.push( await step( 'after gui.close() (same as clicking the title)' ) );
+gui.open(); out.push( await step( 'after gui.open()' ) );
+p.radius = 0.9; gui.controllersRecursive().forEach( c => c.updateDisplay() ); out.push( await step( 'after changing a value' ) );
+const row = document.createElement( 'div' ); row.style.display='flex'; row.style.gap='8px'; document.body.appendChild( row );
+for ( const [ i, st ] of [ [ 0, 'open' ], [ 1, 'closed' ] ] ) { if ( st === 'closed' ) { gui.close(); await wait( 600 ); } else { gui.open(); await wait( 600 ); } renderer.render( scene, camera ); const box = document.createElement( 'div' ); box.style.font='12px sans-serif'; box.textContent = 'gui ' + st + ' (canvas ' + mesh.material.map.image.width + 'x' + mesh.material.map.image.height + ')'; const im = new Image(); im.src = renderer.domElement.toDataURL(); box.appendChild( document.createElement('br') ); box.appendChild( im ); row.appendChild( box ); }
+const pre = document.createElement( 'pre' ); pre.id = 'res'; pre.textContent = JSON.stringify( { revision: THREE.REVISION, out } ); document.body.appendChild( pre );
+</script></body></html>

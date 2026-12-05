@@ -1,0 +1,117 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>HTMLMesh resize benchmark (r187 and fix)</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<style>body{margin:0;background:#333;color:#ccc;font:12px monospace;display:flex;gap:12px;align-items:flex-start}#panel{flex:none;width:300px;box-sizing:border-box;background:#225;color:#fff;font:14px/1.4 sans-serif;padding:6px}</style></head><body>
+<div id="panel"></div>
+<pre id="out">running...</pre>
+<script type="module">
+// Time of one texture update followed by a render and a 1-pixel readPixels(), so the texture upload
+// (and the new allocation when the size changed) is included. HTMLMesh.js of r187 and HTMLMesh.resize.js
+// (dev at 8c808ac with htmlmesh-resize.patch) draw the same panel, each in its own scene, and their
+// updates are interleaved (the one that goes first alternates), so changes of the device speed during
+// the run affect both alike.
+// "same size": the panel doesn't change between updates.
+// "size changes": a line is added or removed before each pair of updates (r187 can't upload the larger canvas).
+// 5 warm-up pairs, then 41 timed pairs. window.__result holds the numbers.
+import * as THREE from 'three';
+import { HTMLMesh as R187 } from 'three/addons/interactive/HTMLMesh.js';
+import { HTMLMesh as Fix } from './HTMLMesh.resize.js';
+
+const LINES = 30, WARMUP = 5, RUNS = 41;
+const panel = document.getElementById( 'panel' );
+const setLines = ( n ) => {
+
+	panel.textContent = '';
+	for ( let i = 0; i < n; i ++ ) {
+
+		const d = document.createElement( 'div' );
+		d.textContent = 'Line ' + ( i + 1 ) + ': the quick brown fox';
+		panel.appendChild( d );
+
+	}
+
+};
+
+const renderer = new THREE.WebGLRenderer();
+renderer.setSize( 300, 400 );
+const gl = renderer.getContext();
+const px = new Uint8Array( 4 );
+const camera = new THREE.OrthographicCamera( - 0.2, 0.2, 0.4, - 0.4, 0.01, 10 );
+camera.position.z = 1;
+const wait = ( ms ) => new Promise( ( r ) => setTimeout( r, ms ) );
+const median = ( a ) => [ ...a ].sort( ( x, y ) => x - y )[ a.length >> 1 ];
+const round = ( v ) => + v.toFixed( 2 );
+
+async function measure( changeSize ) {
+
+	setLines( LINES );
+	await wait( 50 );
+	const sides = [ [ 'r187', R187 ], [ 'fix', Fix ] ].map( ( [ key, Impl ] ) => {
+
+		const scene = new THREE.Scene();
+		const mesh = new Impl( panel );
+		scene.add( mesh );
+		renderer.render( scene, camera );
+		return { key, scene, mesh, times: [], glErrors: 0 };
+
+	} );
+	gl.readPixels( 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px );
+	gl.getError();
+
+	// The loop is synchronous, so the MutationObservers of the textures don't schedule updates in between.
+
+	for ( let i = 0; i < WARMUP + RUNS; i ++ ) {
+
+		if ( changeSize ) setLines( i % 2 === 0 ? LINES + 1 : LINES );
+		const order = i % 2 === 0 ? sides : [ sides[ 1 ], sides[ 0 ] ];
+		for ( const side of order ) {
+
+			const t0 = performance.now();
+			side.mesh.material.map.update();
+			renderer.render( side.scene, camera );
+			gl.readPixels( 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px );
+			const t1 = performance.now();
+			if ( gl.getError() !== gl.NO_ERROR ) side.glErrors ++;
+			if ( i >= WARMUP ) side.times.push( t1 - t0 );
+
+		}
+
+	}
+
+	const summary = {};
+	for ( const side of sides ) {
+
+		const t = side.times;
+		summary[ side.key ] = {
+			median: round( median( t ) ), min: round( Math.min( ...t ) ), max: round( Math.max( ...t ) ), glErrors: side.glErrors,
+			canvas: [ side.mesh.material.map.image.width, side.mesh.material.map.image.height ],
+			geometryHeight: + side.mesh.geometry.parameters.height.toFixed( 3 )
+		};
+
+	}
+
+	summary.memory = { ...renderer.info.memory };
+	for ( const side of sides ) {
+
+		side.scene.remove( side.mesh );
+		side.mesh.dispose();
+
+	}
+
+	await wait( 100 );
+	return summary;
+
+}
+
+const result = { revision: THREE.REVISION, userAgent: navigator.userAgent, lines: LINES, warmup: WARMUP, runs: RUNS };
+result.sameSize = await measure( false );
+result.sizeChanges = await measure( true );
+
+const row = ( name, r ) => name.padEnd( 14 ) + [ 'r187', 'fix' ].map( ( k ) => ( r[ k ].median + ' (' + r[ k ].min + '-' + r[ k ].max + ') ' + r[ k ].glErrors + ' GL errors' ).padEnd( 34 ) ).join( '' );
+document.getElementById( 'out' ).textContent =
+	'three.js r' + result.revision + '\n' + result.userAgent + '\n' +
+	'ms per update() + render() + readPixels(), median of ' + RUNS + ' (min-max), ' + LINES + ' lines, interleaved\n' +
+	''.padEnd( 14 ) + 'r187'.padEnd( 34 ) + 'fix\n' +
+	row( 'same size', result.sameSize ) + '\n' +
+	row( 'size changes', result.sizeChanges ) + '\n';
+window.__result = result;
+</script></body></html>
