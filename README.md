@@ -4,7 +4,7 @@ Example pages and a benchmark for two `HTMLMesh` issues in three.js
 (`examples/jsm/interactive/HTMLMesh.js`).
 
 - `wrap/`: wrapped text is drawn on one line (mrdoob/three.js#35796)
-- `resize/`: the texture stops updating after the element changes size (not filed yet)
+- `resize/`: the texture stops updating after the element changes size (mrdoob/three.js#35842)
 
 All pages load three.js r187 from jsDelivr through an import map, so they only
 need a static server.
